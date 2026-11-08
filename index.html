@@ -26,26 +26,15 @@
 // To change it: edit this list, then reload the page.
 const SLIDE_SECONDS = 10;
 const PLAYLIST = [
-  { img: "out-newsletter/01-november.png" },
-  { img: "out-newsletter/02-nutcracker-tickets.png" },
-  { img: "out-newsletter/03-volunteers.png" },
-  { img: "out-newsletter/04-tshirts.png" },
-  { img: "out-newsletter/05-mice.png" },
-  { img: "out-newsletter/06-partners.png" },
-  { img: "out-newsletter/07-gift-basket.png" },
-  { img: "out-newsletter/08-kpop.png" },
-  { img: "out-newsletter/09-parents-tots.png" },
-  { img: "out-newsletter/10-remembrance.png" },
-  { img: "out-newsletter/11-costume-week.png" },
-  { img: "out-newsletter/12-greatest-show.png" },
-  { img: "out-newsletter/13-tell-everyone.png" },
-  { img: "out-newsletter/14-registration.png" },
-  { img: "out-newsletter/15-dress-up.png" },
-  { img: "out-newsletter/16-kealan.png" },
-  { youtube: "L7OJtWc0mho" },               // Kealan Workshop Recap
-  { img: "out-newsletter/17-spotlight.png" },
-  { youtube: "iHx4Gz8gqPg" },               // Dancer Spotlight, Valentina and Giulietta
+  // Birthday party set: parents new to Cadance. The free trial shows twice per loop.
+  { img: "out-party/01-trial.png" },
+  { img: "out-party/02-tickets.png" },
+  { video: "out-party/video/nutcracker-promo.mp4" },   // Nutcracker promo, 4x5 cut on a blurred 16:9 frame
+  { img: "out-party/03-kpop.png" },
+  { img: "out-party/01-trial.png" },
+  { img: "out-party/04-merch.png" },
 ];
+// Monthly newsletter set (out-newsletter/) is still published; swap it back in after the party.
 
 const stage = document.getElementById("stage");
 let i = -1, timer = null, player = null, ytReady = false, soundOn = false, current = null;
@@ -67,7 +56,17 @@ function next() {
   if (i === PLAYLIST.length - 1 && navigator.onLine) { location.reload(); return; }
   i = (i + 1) % PLAYLIST.length;
   const item = PLAYLIST[i];
-  if (item.youtube) {
+  if (item.video) {
+    const el = document.createElement("div");
+    el.className = "slide video";
+    el.innerHTML = `<video src="${item.video}" autoplay playsinline style="width:100vw;height:100vh;object-fit:contain"></video>`;
+    const v = el.querySelector("video");
+    v.muted = !soundOn;
+    v.onended = next;
+    v.onerror = next;                       // missing file: move on
+    show(el);
+    v.play().catch(() => { v.muted = true; v.play().catch(next); });
+  } else if (item.youtube) {
     if (!ytReady) return next();            // YouTube not loaded (offline?): skip videos
     playVideo(item.youtube);
   } else {
@@ -119,6 +118,7 @@ document.head.appendChild(s);
 document.addEventListener("click", () => {
   soundOn = true;
   if (player && player.unMute) player.unMute();
+  document.querySelectorAll("video").forEach(v => v.muted = false);
   document.getElementById("hint").style.opacity = 0;
 });
 document.addEventListener("keydown", e => {
