@@ -12,6 +12,12 @@
   .slide.on { opacity: 1; }
   .slide img { width: 100vw; height: 100vh; object-fit: contain; background: var(--bg); }
   .slide.video { background: #000; }
+  .framed { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; }
+  .slide .framed img { width: 100%; height: 100%; }
+  .framed video { position: absolute; top: 50%; transform: translateY(-50%); object-fit: cover; border-radius: 28px;
+                  box-shadow: 0 18px 60px rgba(59,36,102,.22); }
+  .framed video.tall { height: 88%; aspect-ratio: 9 / 16; right: 11%; }
+  .framed video.square { height: 76%; aspect-ratio: 1; right: 5.5%; }
   #yt { width: 100vw; height: 100vh; }
   .hint { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); font: 600 18px Montserrat, system-ui, sans-serif;
           color: var(--ink); background: rgba(255,255,255,.9); padding: 10px 18px; border-radius: 999px; transition: opacity .6s; }
@@ -25,29 +31,29 @@
 // Playlist for the lobby TV. Images show for SLIDE_SECONDS; videos play to the end, then move on.
 // To change it: edit this list, then reload the page.
 const SLIDE_SECONDS = 10;
-const PLAYLIST = [
-  // Birthday party set: parents new to Cadance. The free trial shows twice per loop.
+// "until" is the last day (yyyy-mm-dd) an item shows; after that it drops off by itself.
+// "frame" lays a video on the empty right side of a landscape slide: "tall" (9:16) or "square".
+const ALL = [
+  // December 2026 newsletter
+  { img: "out-newsletter/01-december.png", until: "2026-12-31" },
+  { img: "out-newsletter/02-pj-week.png", until: "2026-12-20" },
+  { img: "out-newsletter/03-holiday-break.png", until: "2027-01-03" },
+  { img: "out-newsletter/04-happy-holidays.png", video: "out-newsletter/video/happy-holidays.mp4", frame: "square", until: "2027-01-03" },
+  { img: "out-newsletter/05-spring-showcase.png", until: "2027-01-15" },
+  { img: "out-newsletter/06-exam-prep.png", until: "2027-01-29" },
+  // New Year session classes: each slide drops off once its last class has started
+  { img: "out-newsletter/07-family-sessions.png", until: "2027-02-14" },
+  { img: "out-newsletter/07b-teen-adult-sessions.png", until: "2027-01-10" },
+  { img: "out-newsletter/10-kate.png", video: "out-newsletter/video/kate.mp4", frame: "tall" },
+  { img: "out-newsletter/08-greatest-show.png" },
+  { img: "out-newsletter/09-measurement.png", until: "2026-12-31" },
   { img: "out-party/01-trial.png" },
-  { img: "out-party/02-tickets.png" },
-  { video: "out-party/video/nutcracker-promo.mp4" },   // Nutcracker promo, 4x5 cut on a blurred 16:9 frame
-  { img: "out-party/03-kpop.png" },
-  { img: "out-party/01-trial.png" },
-  { img: "out-party/04-merch.png" },
-  // 10 Facts About Our Nutcracker: the carousel redrawn at 16:9 (tenfacts.py tv in nutcracker-2026-promo)
-  { img: "out-party/tenfacts/00_cover.jpg" },
-  { img: "out-party/tenfacts/01_fact.jpg" },
-  { img: "out-party/tenfacts/02_fact.jpg" },
-  { img: "out-party/tenfacts/03_fact.jpg" },
-  { img: "out-party/tenfacts/04_fact.jpg" },
-  { img: "out-party/tenfacts/05_fact.jpg" },
-  { img: "out-party/tenfacts/06_fact.jpg" },
-  { img: "out-party/tenfacts/07_fact.jpg" },
-  { img: "out-party/tenfacts/08_fact.jpg" },
-  { img: "out-party/tenfacts/09_fact.jpg" },
-  { img: "out-party/tenfacts/10_fact.jpg" },
-  { img: "out-party/tenfacts/11_tickets.jpg" },
+  { img: "out-newsletter/11-evergreen.png", video: "out-newsletter/video/evergreen.mp4", frame: "tall", until: "2027-01-03" },
 ];
-// Monthly newsletter set (out-newsletter/) is still published; swap it back in after the party.
+const now = new Date();
+const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+const PLAYLIST = ALL.filter(p => !p.until || today <= p.until);
+// The November party set (out-party/) is still published if it is ever needed again.
 
 const stage = document.getElementById("stage");
 let i = -1, timer = null, player = null, ytReady = false, soundOn = false, current = null;
@@ -71,8 +77,10 @@ function next() {
   const item = PLAYLIST[i];
   if (item.video) {
     const el = document.createElement("div");
-    el.className = "slide video";
-    el.innerHTML = `<video src="${item.video}" autoplay playsinline style="width:100vw;height:100vh;object-fit:contain"></video>`;
+    el.className = item.frame ? "slide" : "slide video";
+    el.innerHTML = item.frame
+      ? `<div class="framed"><img src="${item.img}" alt=""><video class="${item.frame}" src="${item.video}" autoplay playsinline></video></div>`
+      : `<video src="${item.video}" autoplay playsinline style="width:100vw;height:100vh;object-fit:contain"></video>`;
     const v = el.querySelector("video");
     v.muted = !soundOn;
     v.onended = next;
